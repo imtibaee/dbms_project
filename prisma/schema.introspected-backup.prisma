@@ -1,0 +1,267 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model booking {
+  id         Int            @id @default(autoincrement())
+  customerId Int
+  listingId  Int
+  startDate  DateTime
+  endDate    DateTime
+  status     booking_status @default(PENDING)
+  createdAt  DateTime       @default(now())
+  totalCost  Decimal        @db.Decimal(12, 2)
+  user       user           @relation(fields: [customerId], references: [id], map: "Booking_customerId_fkey")
+  listing    listing        @relation(fields: [listingId], references: [id], map: "Booking_listingId_fkey")
+  payment    payment[]
+
+  @@index([customerId], map: "Booking_customerId_fkey")
+  @@index([listingId, startDate, endDate], map: "Booking_listingId_startDate_endDate_idx")
+}
+
+model category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique(map: "Category_name_key") @db.VarChar(100)
+  description String?   @db.Text
+  listing     listing[]
+}
+
+model chatmessage {
+  id                                Int      @id @default(autoincrement())
+  senderId                          Int
+  receiverId                        Int
+  message                           String   @db.Text
+  isRead                            Boolean  @default(false)
+  createdAt                         DateTime @default(now())
+  user_chatmessage_receiverIdTouser user     @relation("chatmessage_receiverIdTouser", fields: [receiverId], references: [id], onDelete: Cascade, map: "ChatMessage_receiverId_fkey")
+  user_chatmessage_senderIdTouser   user     @relation("chatmessage_senderIdTouser", fields: [senderId], references: [id], onDelete: Cascade, map: "ChatMessage_senderId_fkey")
+
+  @@index([receiverId, isRead], map: "ChatMessage_receiverId_isRead_idx")
+  @@index([senderId, receiverId, createdAt], map: "ChatMessage_senderId_receiverId_createdAt_idx")
+}
+
+model eventbooking {
+  id           Int                 @id @default(autoincrement())
+  customerId   Int
+  eventDate    DateTime
+  status       eventbooking_status @default(PENDING)
+  packageId    Int
+  user         user                @relation(fields: [customerId], references: [id], map: "EventBooking_customerId_fkey")
+  eventpackage eventpackage        @relation(fields: [packageId], references: [id], map: "EventBooking_packageId_fkey")
+  payment      payment[]
+
+  @@index([customerId], map: "EventBooking_customerId_fkey")
+  @@index([packageId], map: "EventBooking_packageId_fkey")
+}
+
+model eventpackage {
+  id           Int            @id @default(autoincrement())
+  name         String         @db.VarChar(150)
+  basePrice    Decimal        @db.Decimal(12, 2)
+  providerId   Int
+  details      String         @db.Text
+  eventbooking eventbooking[]
+  user         user           @relation(fields: [providerId], references: [id], map: "EventPackage_providerId_fkey")
+
+  @@index([providerId], map: "EventPackage_providerId_fkey")
+}
+
+model itemdetails {
+  id        Int     @id @default(autoincrement())
+  brand     String? @db.VarChar(100)
+  model     String? @db.VarChar(100)
+  condition String? @db.VarChar(80)
+  listingId Int     @unique(map: "ItemDetails_listingId_key")
+  listing   listing @relation(fields: [listingId], references: [id], onDelete: Cascade, map: "ItemDetails_listingId_fkey")
+}
+
+model listing {
+  id                  Int                   @id @default(autoincrement())
+  title               String                @db.VarChar(160)
+  description         String                @db.Text
+  type                listing_type          @default(ITEM)
+  stock               Int                   @default(1)
+  location            String                @db.VarChar(160)
+  status              listing_status        @default(ACTIVE)
+  providerId          Int
+  categoryId          Int
+  createdAt           DateTime              @default(now())
+  imageUrl            String?               @db.VarChar(500)
+  pricePerDay         Decimal               @db.Decimal(12, 2)
+  booking             booking[]
+  itemdetails         itemdetails?
+  category            category              @relation(fields: [categoryId], references: [id], map: "Listing_categoryId_fkey")
+  user                user                  @relation(fields: [providerId], references: [id], map: "Listing_providerId_fkey")
+  listingavailability listingavailability[]
+  listingimage        listingimage[]
+  review              review[]
+  servicedetails      servicedetails?
+  vehicledetails      vehicledetails?
+  wishlist            wishlist[]
+
+  @@index([categoryId], map: "Listing_categoryId_idx")
+  @@index([categoryId, status], map: "Listing_categoryId_status_idx")
+  @@index([providerId], map: "Listing_providerId_idx")
+}
+
+model listingavailability {
+  id          Int      @id @default(autoincrement())
+  listingId   Int
+  date        DateTime @db.Date
+  isAvailable Boolean  @default(false)
+  note        String?  @db.VarChar(255)
+  listing     listing  @relation(fields: [listingId], references: [id], onDelete: Cascade, map: "ListingAvailability_listingId_fkey")
+
+  @@unique([listingId, date], map: "ListingAvailability_listingId_date_key")
+  @@index([date], map: "ListingAvailability_date_idx")
+}
+
+model listingimage {
+  id        Int     @id @default(autoincrement())
+  imageUrl  String  @db.VarChar(500)
+  listingId Int
+  listing   listing @relation(fields: [listingId], references: [id], onDelete: Cascade, map: "ListingImage_listingId_fkey")
+
+  @@index([listingId], map: "ListingImage_listingId_fkey")
+}
+
+model notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String   @db.VarChar(150)
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "Notification_userId_fkey")
+
+  @@index([userId, isRead], map: "Notification_userId_isRead_idx")
+}
+
+model payment {
+  id             Int            @id @default(autoincrement())
+  bookingId      Int?
+  eventBookingId Int?
+  amount         Decimal        @db.Decimal(12, 2)
+  method         payment_method @default(CASH)
+  status         payment_status @default(PENDING)
+  transactionRef String?        @db.VarChar(120)
+  createdAt      DateTime       @default(now())
+  requestId      String?        @unique(map: "Payment_requestId_key") @db.VarChar(100)
+  booking        booking?       @relation(fields: [bookingId], references: [id], map: "Payment_bookingId_fkey")
+  eventbooking   eventbooking?  @relation(fields: [eventBookingId], references: [id], map: "Payment_eventBookingId_fkey")
+
+  @@index([bookingId], map: "Payment_bookingId_idx")
+  @@index([eventBookingId], map: "Payment_eventBookingId_idx")
+}
+
+model review {
+  id         Int      @id @default(autoincrement())
+  listingId  Int
+  rating     Int
+  comment    String?  @db.Text
+  createdAt  DateTime @default(now())
+  customerId Int
+  user       user     @relation(fields: [customerId], references: [id], map: "Review_customerId_fkey")
+  listing    listing  @relation(fields: [listingId], references: [id], map: "Review_listingId_fkey")
+
+  @@unique([customerId, listingId], map: "Review_customerId_listingId_key")
+  @@index([listingId], map: "Review_listingId_idx")
+}
+
+model servicedetails {
+  id              Int     @id @default(autoincrement())
+  experienceYears Int     @default(0)
+  certification   String? @db.VarChar(190)
+  listingId       Int     @unique(map: "ServiceDetails_listingId_key")
+  listing         listing @relation(fields: [listingId], references: [id], onDelete: Cascade, map: "ServiceDetails_listingId_fkey")
+}
+
+model user {
+  id                                       Int            @id @default(autoincrement())
+  name                                     String         @db.VarChar(120)
+  email                                    String         @unique(map: "User_email_key") @db.VarChar(190)
+  password                                 String         @db.VarChar(255)
+  phone                                    String?        @db.VarChar(30)
+  address                                  String?        @db.VarChar(255)
+  role                                     user_role      @default(CUSTOMER)
+  createdAt                                DateTime       @default(now())
+  booking                                  booking[]
+  chatmessage_chatmessage_receiverIdTouser chatmessage[]  @relation("chatmessage_receiverIdTouser")
+  chatmessage_chatmessage_senderIdTouser   chatmessage[]  @relation("chatmessage_senderIdTouser")
+  eventbooking                             eventbooking[]
+  eventpackage                             eventpackage[]
+  listing                                  listing[]
+  notification                             notification[]
+  review                                   review[]
+  wishlist                                 wishlist[]
+}
+
+model vehicledetails {
+  id             Int     @id @default(autoincrement())
+  seats          Int     @default(4)
+  listingId      Int     @unique(map: "VehicleDetails_listingId_key")
+  driverIncluded Boolean @default(false)
+  listing        listing @relation(fields: [listingId], references: [id], onDelete: Cascade, map: "VehicleDetails_listingId_fkey")
+}
+
+model wishlist {
+  id         Int      @id @default(autoincrement())
+  customerId Int
+  listingId  Int
+  createdAt  DateTime @default(now())
+  user       user     @relation(fields: [customerId], references: [id], onDelete: Cascade, map: "Wishlist_customerId_fkey")
+  listing    listing  @relation(fields: [listingId], references: [id], onDelete: Cascade, map: "Wishlist_listingId_fkey")
+
+  @@unique([customerId, listingId], map: "Wishlist_customerId_listingId_key")
+  @@index([listingId], map: "Wishlist_listingId_fkey")
+}
+
+enum eventbooking_status {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum listing_type {
+  ITEM
+  VEHICLE
+  SERVICE
+}
+
+enum payment_method {
+  BKASH
+  NAGAD
+  CARD
+  CASH
+}
+
+enum booking_status {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum payment_status {
+  PENDING
+  PAID
+  REFUNDED
+}
+
+enum listing_status {
+  ACTIVE
+  INACTIVE
+  PENDING
+}
+
+enum user_role {
+  ADMIN
+  PROVIDER
+  CUSTOMER
+}

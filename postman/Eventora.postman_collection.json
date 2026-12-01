@@ -1,0 +1,24 @@
+{
+  "info": {"name":"Eventora API","description":"Local API tests for Event Consultant Management & Rental System","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable":[{"key":"baseUrl","value":"http://localhost:3000"},{"key":"listingId","value":"1"},{"key":"bookingId","value":"1"}],
+  "item":[
+    {"name":"Auth","item":[
+      {"name":"Register customer","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"Demo Customer\",\n  \"email\": \"customer@example.com\",\n  \"password\": \"demo1234\",\n  \"role\": \"CUSTOMER\"\n}"},"url":"{{baseUrl}}/api/auth/register"}},
+      {"name":"Login","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"email\": \"provider@eventora.demo\",\n  \"password\": \"demo1234\"\n}"},"url":"{{baseUrl}}/api/auth/login"}},
+      {"name":"Logout","request":{"method":"POST","url":"{{baseUrl}}/api/auth/logout"}}
+    ]},
+    {"name":"Marketplace","item":[
+      {"name":"Get categories","request":{"method":"GET","url":"{{baseUrl}}/api/categories"}},
+      {"name":"Search listings","request":{"method":"GET","url":"{{baseUrl}}/api/listings?q=sound"}},
+      {"name":"Create listing (Provider login required)","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"categoryId\": 1,\n  \"type\": \"ITEM\",\n  \"title\": \"Test speaker\",\n  \"description\": \"A demo speaker set\",\n  \"pricePerDay\": 2500,\n  \"stock\": 2,\n  \"location\": \"Chattogram\"\n}"},"url":"{{baseUrl}}/api/listings"}}
+    ]},
+    {"name":"Bookings & Payments","item":[
+      {"name":"Create booking","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"listingId\": {{listingId}},\n  \"startDate\": \"2027-01-10\",\n  \"endDate\": \"2027-01-11\"\n}"},"url":"{{baseUrl}}/api/bookings"}},
+      {"name":"Get bookings","request":{"method":"GET","url":"{{baseUrl}}/api/bookings"}},
+      {"name":"Confirm booking (Provider/Admin)","request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"status\": \"CONFIRMED\"\n}"},"url":"{{baseUrl}}/api/bookings/{{bookingId}}"}},
+      {"name":"Create payment record (not a real payment)","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"bookingId\": {{bookingId}},\n  \"amount\": 2500,\n  \"method\": \"BKASH\",\n  \"transactionRef\": \"DEMO-REF-001\"\n}"},"url":"{{baseUrl}}/api/payments"}}
+    ]},
+    {"name":"Budget estimator","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"eventType\": \"Wedding\",\n  \"guestCount\": 150,\n  \"items\": [{\"name\":\"Decoration\",\"cost\":30000}]\n}"},"url":"{{baseUrl}}/api/budget"}},
+    {"name":"My session","request":{"method":"GET","url":"{{baseUrl}}/api/me"}}
+  ]
+}

@@ -1,0 +1,3 @@
+import type { Metadata } from 'next';import './globals.css';import {Navbar} from '@/components/navbar';
+export const metadata:Metadata={title:'Eventora — Event Rental & Services',description:'Find, compare and book everything for your special event.'};
+export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body><Navbar/>{children}<footer className="border-t border-[#e8eee7] py-8 mt-16"><div className="container flex flex-col md:flex-row justify-between gap-3 text-sm muted"><span>© 2026 Eventora · Event Consultant Management & Rental System</span><span>Made for memorable moments ✦</span></div></footer></body></html>}
